@@ -1,0 +1,432 @@
+{
+  "name": "MultiAgent -Content Creator",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Linkedin Content Form",
+        "formDescription": "Describe what you need to put for content in linkedin",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Topic"
+            },
+            {
+              "fieldLabel": "Need Image",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Yes"
+                  },
+                  {
+                    "option": "No"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        -16
+      ],
+      "id": "5c6956da-0139-4ce6-8ce7-a5edf4280b6e",
+      "name": "On form submission",
+      "webhookId": "15c662a4-4b58-4d8f-acb5-93762d248bfb"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        232,
+        216
+      ],
+      "id": "ebec7ab7-8206-4b50-b315-81afa4b5774a",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "UAt1o7yZ2NWMMBH6",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.Topic }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        360,
+        216
+      ],
+      "id": "a1e209e7-3445-4f88-ac2a-ed2c1c22b79b",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"Write a LinkedIn post about: \" + $json.Topic }}",
+        "options": {
+          "systemMessage": "=You are a LinkedIn content writer. First draft a compelling LinkedIn post on {{ $json.Topic }} and if images appliacble as {{ $json['Need Image'] }} , you generate image for that else no need to generate image. Next, you MUST call the Reviewer_Agent tool to critique and polish your draft. Finally, output ONLY the final improved post returned by Reviewer Agent approved. When the Reviewer Agent returns its JSON response, output that EXACT JSON string verbatim with no extra text or markdown formatting."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        -16
+      ],
+      "id": "13ea79a0-67ad-42af-a6f9-555e520e9822",
+      "name": "Writer Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        376,
+        424
+      ],
+      "id": "b3f45826-153d-4273-81fa-a109d885a504",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "UAt1o7yZ2NWMMBH6",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.Topic }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        504,
+        424
+      ],
+      "id": "ac7d0419-c2db-4600-8e7c-463e73b9a912",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Reviews a LinkedIn post draft and returns an improved, polished version , better readability, and higher engagement.",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prompt__User_Message_', ``, 'string') }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a senior LinkedIn editor. Improve the draft post provided, then call the Gmail Send and wait tool with the improved post. Once the user responds to the Gmail approval prompt, return ONLY a valid JSON object in this exact format (no markdown, no backticks, no extra text):if user approved \n{\"approved\": true, \"post\": \"<exact final improved post>\"}\nif user declined {\"approved\": false, \"post\": \"Not Applicable\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agentTool",
+      "typeVersion": 3,
+      "position": [
+        488,
+        216
+      ],
+      "id": "7cae938b-6d91-499a-918c-f7ab9fa334f7",
+      "name": "Reviewer Agent"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "keerthanasethuraman@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        632,
+        424
+      ],
+      "id": "9c09c276-e7cc-4257-a486-f131cf68d755",
+      "name": "Send message and wait for response in Gmail",
+      "webhookId": "6f425709-d14b-41e0-ab71-eb44fec78c6f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "m8WTo0ktdmKA6d22",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "aa00be0d-b6ac-434c-9c53-cd7bbc8c830a",
+              "leftValue": "={{ JSON.parse($json.output.replace(/```json|```/g, '').trim()).approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        576,
+        -16
+      ],
+      "id": "4bd0675a-4753-46f9-b2be-360a5fd1322b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Y_l4srTdOfFR2ItBxpFseSLNBTr1bIYwKYSU53DzsOQ",
+          "mode": "list",
+          "cachedResultName": "my ws",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Y_l4srTdOfFR2ItBxpFseSLNBTr1bIYwKYSU53DzsOQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Y_l4srTdOfFR2ItBxpFseSLNBTr1bIYwKYSU53DzsOQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Topic": "={{ $('On form submission').item.json.Topic }}",
+            "Image": "={{ $('On form submission').item.json['Need Image'] }}",
+            "post": "={{ JSON.parse($('Writer Agent').item.json.output.replace(/```json|```/g, '').trim()).post }}"
+          },
+          "matchingColumns": [
+            "hi"
+          ],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Image",
+              "displayName": "Image",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "post",
+              "displayName": "post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "output",
+              "displayName": "output",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED",
+          "locationDefine": {
+            "values": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        864,
+        -32
+      ],
+      "id": "eaf8a9d6-aa03-4a30-b28f-2c6945ac2d59",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "1YMuiV7SA3MrKvWI",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reviewer Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "Writer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Reviewer Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "25b9da81-bb0e-48a1-a906-1535440abaa8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "06babf3b753406d3cfcd7385187426d4850b14bef186182f6caa1a9cfe5e56ba"
+  },
+  "nodeGroups": [],
+  "id": "n5zZnDkgrmLZgI4I",
+  "tags": []
+}
